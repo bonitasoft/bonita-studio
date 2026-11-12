@@ -71,18 +71,18 @@
       <unit id="org.apache.commons.commons-io" version="2.16.1"/>
     </location>
     <location includeConfigurePhase="true" includeSource="true" includeMode="planner" type="InstallableUnit" includeAllPlatforms="false">
-      <unit id="org.bonitasoft.bonita2bpmn.feature.feature.group" version="9.0.12"/>
-      <unit id="org.bonitasoft.bpm.connector.feature.feature.group" version="9.0.12"/>
-      <unit id="org.bonitasoft.bpm.definitions.feature.feature.group" version="9.0.12"/>
-      <unit id="org.bonitasoft.bpm.model.feature.feature.group" version="9.0.12"/>
-      <unit id="org.bonitasoft.bpm.tests.feature.feature.group" version="9.0.12"/>
+      <unit id="org.bonitasoft.bonita2bpmn.feature.feature.group" version="9.0.13"/>
+      <unit id="org.bonitasoft.bpm.connector.feature.feature.group" version="9.0.13"/>
+      <unit id="org.bonitasoft.bpm.definitions.feature.feature.group" version="9.0.13"/>
+      <unit id="org.bonitasoft.bpm.model.feature.feature.group" version="9.0.13"/>
+      <unit id="org.bonitasoft.bpm.tests.feature.feature.group" version="9.0.13"/>
       <unit id="com.fasterxml.jackson.feature.feature.group" version="2.22.4"/>
-      <unit id="org.bonitasoft.artifacts.model.feature.feature.group" version="1.2.2"/>
-      <unit id="org.bonitasoft.bonita2bar.feature.feature.group" version="9.0.12"/>
-      <repository location="mvn:org.bonitasoft.bpm:org.bonitasoft.bpm.eclipse-repository:9.0.12:zip" id="BonitasoftBPM"/>
+      <unit id="org.bonitasoft.artifacts.model.feature.feature.group" version="1.2.3"/>
+      <unit id="org.bonitasoft.bonita2bar.feature.feature.group" version="9.0.13"/>
+      <repository location="mvn:org.bonitasoft.bpm:org.bonitasoft.bpm.eclipse-repository:9.0.13:zip" id="BonitasoftBPM"/>
     </location>
     <location missingManifest="generate" includeDependencyScopes="compile,runtime,system" includeSource="true" includeDependencyDepth="none" label="BonitaArtifactsModels" type="Maven">
-      <feature provider-name="Bonitasoft S.A" label="Extra Bonita Artifacts Models required by Studio but not in BonitasoftBPM" id="org.bonitasoft.artifacts.model.studio.feature.feature.group" version="1.2.2"/>
+      <feature provider-name="Bonitasoft S.A" label="Extra Bonita Artifacts Models required by Studio but not in BonitasoftBPM" id="org.bonitasoft.artifacts.model.studio.feature.feature.group" version="1.2.3"/>
       <dependencies>
         <dependency>
           <groupId>com.sun.activation</groupId>
@@ -105,31 +105,31 @@
         <dependency>
           <groupId>org.bonitasoft.engine</groupId>
           <artifactId>bonita-application-model</artifactId>
-          <version>1.2.2</version>
+          <version>1.2.3</version>
           <type>jar</type>
         </dependency>
         <dependency>
           <groupId>org.bonitasoft.engine</groupId>
           <artifactId>bonita-bdm-access-control-model</artifactId>
-          <version>1.2.2</version>
+          <version>1.2.3</version>
           <type>jar</type>
         </dependency>
         <dependency>
           <groupId>org.bonitasoft.engine</groupId>
           <artifactId>bonita-business-object-model</artifactId>
-          <version>1.2.2</version>
+          <version>1.2.3</version>
           <type>jar</type>
         </dependency>
         <dependency>
           <groupId>org.bonitasoft.engine</groupId>
           <artifactId>bonita-organization-model</artifactId>
-          <version>1.2.2</version>
+          <version>1.2.3</version>
           <type>jar</type>
         </dependency>
         <dependency>
           <groupId>org.bonitasoft.engine</groupId>
           <artifactId>bonita-profile-model</artifactId>
-          <version>1.2.2</version>
+          <version>1.2.3</version>
           <type>jar</type>
         </dependency>
         <dependency>
