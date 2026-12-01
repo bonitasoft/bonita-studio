@@ -2,7 +2,7 @@
 <feature
       id="rootfiles-feature"
       label="Contribute rootfiles"
-      version="10.4.13.qualifier"
+      version="10.4.14.qualifier"
       provider-name="BonitaSoft S.A.">
 
    <description>
