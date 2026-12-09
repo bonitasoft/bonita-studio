@@ -142,13 +142,13 @@ maven BonitaProjectReportModel scope=compile,runtime,system dependencyDepth=none
     feature {
         id="org.bonitasoft.project.report.model.feature"
         name="Bonita Project Report Model Feature"
-        version="2.1.4"
+        version="2.1.8"
         vendor="Bonitasoft S.A"
     }
     dependency {
         groupId="org.bonitasoft.maven"
         artifactId="bonita-project-report-model"
-        version="2.1.4"
+        version="2.1.8"
     }
     // add maven-central-snapshots when temporary using a snapshot maven version.
     //repository id="maven-central-snapshots" url="https://central.sonatype.com/repository/maven-snapshots"
