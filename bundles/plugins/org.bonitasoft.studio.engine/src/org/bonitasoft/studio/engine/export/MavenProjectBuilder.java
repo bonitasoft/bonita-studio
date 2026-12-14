@@ -8,9 +8,13 @@
  */
 package org.bonitasoft.studio.engine.export;
 
+import java.io.File;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 import org.apache.maven.execution.BuildSuccess;
+import org.apache.maven.execution.MavenExecutionRequest;
 import org.apache.maven.execution.MavenExecutionResult;
 import org.bonitasoft.studio.common.log.BonitaStudioLog;
 import org.bonitasoft.studio.common.repository.BuildScheduler;
@@ -40,6 +44,19 @@ import org.eclipse.m2e.core.project.IMavenProjectFacade;
  * to avoid conflicts with other build operations.
  * </p>
  * <p>
+ * The build only installs the project modules in the local Maven repository, so that the
+ * dependencies of the business archives resolve: the Studio builds the business archives it deploys
+ * or exports itself ({@link BarExporter}). Every build of this class therefore skips the project
+ * tests, and runs the {@code business-archive} goal without selecting any diagram: the goal still
+ * runs (with the dependency analysis it relies on) but builds no process, instead of every process
+ * of the project on each deploy.
+ * </p>
+ * <p>
+ * Without the {@code clean} goal, {@code app/target/processes} keeps the business archives of an
+ * earlier full build, which the project assemblies may still package: the {@code app} artifacts
+ * installed by these builds are not meant to be used outside the Studio.
+ * </p>
+ * <p>
  * <b>Usage example:</b>
  * <pre>
  * MavenProjectBuilder builder = new MavenProjectBuilder();
@@ -58,12 +75,33 @@ public class MavenProjectBuilder {
 
     private static final String PLUGIN_ID = EnginePlugin.PLUGIN_ID;
 
+    /** Skips the execution of the project unit and integration tests (surefire and failsafe). */
+    static final String SKIP_TESTS_PROPERTY = "skipTests";
+
+    /** Diagram files included by the {@code business-archive} goal of the bonita-project-maven-plugin. */
+    static final String PROCESS_INCLUDES_PROPERTY = "proc.includes";
+
+    /**
+     * Matches no diagram file, so the {@code business-archive} goal builds no process. The goal has no
+     * skip parameter in the plugin versions brought by the project parents (2.1.x).
+     */
+    static final String NO_PROCESS_INCLUDE_PATTERN = "no-process-built-by-the-studio";
+
+    /** User properties of every build of this class, also shown in the build log. */
+    static final Map<String, String> STUDIO_BUILD_PROPERTIES = Map.of(
+            SKIP_TESTS_PROPERTY, Boolean.TRUE.toString(),
+            PROCESS_INCLUDES_PROPERTY, NO_PROCESS_INCLUDE_PATTERN);
+
     /**
      * Builds a Maven project with the specified goals.
      * <p>
      * This method executes Maven goals on the given Bonita project within
      * the Eclipse workspace build rules to ensure proper synchronization.
      * The build output is logged using {@link BonitaStudioLog}.
+     * </p>
+     * <p>
+     * Whatever the goals, the project tests are skipped and no business archive is built: see the
+     * class documentation.
      * </p>
      *
      * @param project the Bonita project to build, must not be null
@@ -100,7 +138,8 @@ public class MavenProjectBuilder {
      * Convenience method to execute Maven clean install on the current active project.
      * <p>
      * Automatically retrieves the current project from {@link RepositoryManager}.
-     * Equivalent to running {@code mvn clean install} from command line.
+     * Equivalent to running {@code mvn clean install -DskipTests} from command line, without building
+     * the business archives of the processes.
      * </p>
      *
      * @return {@link IStatus#OK_STATUS} if build succeeds, error status if no active project or build fails
@@ -179,12 +218,11 @@ public class MavenProjectBuilder {
     /**
      * Convenience method to execute Maven clean install on a specific project.
      * <p>
-     * Equivalent to running {@code mvn clean install} from command line.
-     * This will:
+     * Equivalent to running {@code mvn clean install -DskipTests} from command line, without building
+     * the business archives of the processes. This will:
      * <ul>
      *   <li>Clean the target directory</li>
      *   <li>Compile sources</li>
-     *   <li>Run tests</li>
      *   <li>Package artifacts</li>
      *   <li>Install artifacts in local Maven repository</li>
      * </ul>
@@ -202,9 +240,13 @@ public class MavenProjectBuilder {
     }
 
     private void logBuildStart(BonitaProject project, List<String> goals) {
-        String goalsStr = String.join(" ", goals);
+        String properties = STUDIO_BUILD_PROPERTIES.entrySet().stream()
+                .sorted(Map.Entry.comparingByKey())
+                .map(property -> String.format("-D%s=%s", property.getKey(), property.getValue()))
+                .collect(Collectors.joining(" "));
         BonitaStudioLog.info(
-                String.format("Building project %s (mvn %s)...", project.getDisplayName(), goalsStr),
+                String.format("Building project %s (mvn %s %s)...", project.getDisplayName(), String.join(" ", goals),
+                        properties),
                 PLUGIN_ID);
     }
 
@@ -234,8 +276,7 @@ public class MavenProjectBuilder {
             boolean failureTriggersRetry) throws CoreException {
         var ctx = mavenProject.createExecutionContext();
         var request = ctx.getExecutionRequest();
-        request.setGoals(goals);
-        request.setPom(mavenProject.getPomFile());
+        configureRequest(request, goals, mavenProject.getPomFile());
 
         MavenExecutionResult result = MavenPlugin.getMavenProjectRegistry().execute(
                 mavenProject,
@@ -243,6 +284,16 @@ public class MavenProjectBuilder {
                 new NullProgressMonitor());
 
         return evaluateResult(result, projectName, failureTriggersRetry);
+    }
+
+    /**
+     * Sets the goals and the pom of the request, and restricts the build to what the Studio needs: see
+     * the class documentation.
+     */
+    static void configureRequest(MavenExecutionRequest request, List<String> goals, File pom) {
+        request.setGoals(goals);
+        request.setPom(pom);
+        request.getUserProperties().putAll(STUDIO_BUILD_PROPERTIES);
     }
 
     private IStatus evaluateResult(MavenExecutionResult result, String projectName, boolean failureTriggersRetry) {
@@ -320,14 +371,14 @@ public class MavenProjectBuilder {
      */
     private static class MavenExecutor implements ICallable<MavenExecutionResult> {
 
-        private final org.apache.maven.execution.MavenExecutionRequest request;
+        private final MavenExecutionRequest request;
 
         /**
          * Creates a new Maven executor for the given request.
          *
          * @param request the Maven execution request containing goals, POM file, and settings
          */
-        MavenExecutor(org.apache.maven.execution.MavenExecutionRequest request) {
+        MavenExecutor(MavenExecutionRequest request) {
             this.request = request;
         }
 
