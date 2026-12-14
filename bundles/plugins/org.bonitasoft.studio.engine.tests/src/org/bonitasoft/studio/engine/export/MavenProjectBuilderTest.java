@@ -21,6 +21,11 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 
+import java.io.File;
+import java.util.List;
+
+import org.apache.maven.execution.DefaultMavenExecutionRequest;
+import org.apache.maven.execution.MavenExecutionRequest;
 import org.bonitasoft.studio.common.repository.core.BonitaProject;
 import org.eclipse.core.runtime.IStatus;
 import org.eclipse.core.runtime.Status;
@@ -79,6 +84,21 @@ public class MavenProjectBuilderTest {
 
         assertThat(status.getSeverity()).isEqualTo(IStatus.CANCEL);
         verify(builder, never()).cleanInstall(project);
+    }
+
+    @Test
+    public void should_skip_tests_and_business_archives_in_studio_build() {
+        MavenExecutionRequest request = new DefaultMavenExecutionRequest();
+        File pom = new File("pom.xml");
+
+        MavenProjectBuilder.configureRequest(request, List.of("install"), pom);
+
+        assertThat(request.getGoals()).containsExactly("install");
+        assertThat(request.getPom()).isEqualTo(pom);
+        assertThat(request.getUserProperties())
+                .containsEntry(MavenProjectBuilder.SKIP_TESTS_PROPERTY, "true")
+                .containsEntry(MavenProjectBuilder.PROCESS_INCLUDES_PROPERTY,
+                        MavenProjectBuilder.NO_PROCESS_INCLUDE_PATTERN);
     }
 
     @Test
